@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register - Music Streaming</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet" />
+    <style>
+        body { background-color: #121212; color: #ffffff; }
+        .bg-surface { background-color: #181818; }
+        .text-accent { color: #8b5cf6; } 
+        .bg-accent { background-color: #6366f1; } 
+        .bg-accent:hover { background-color: #4f46e5; }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen py-10 relative">
+    <div class="absolute inset-0 bg-gradient-to-tr from-[#121212] via-[#100a1f] to-[#121212] z-[-1]"></div>
+    <div class="w-full max-w-md p-8 bg-surface rounded-xl shadow-2xl space-y-6 relative border border-[#333]">
+        <div class="text-center">
+            <i class="fa-solid fa-user-plus text-5xl text-accent mb-4"></i>
+            <h1 class="text-3xl font-bold tracking-tight mb-2">Join the Stream</h1>
+            <p class="text-gray-400 text-sm">Create an account to start listening.</p>
+        </div>
+
+        <!-- Success Modal / Toast overlay -->
+        <div id="successModal" class="hidden absolute inset-0 bg-[#121212]/95 rounded-xl z-20 flex flex-col items-center justify-center p-8 text-center backdrop-blur-sm transition-all border border-[#333]">
+            <i class="fa-solid fa-circle-check text-6xl text-green-500 mb-4 animate-bounce"></i>
+            <h2 class="text-2xl font-bold mb-2 tracking-tight">Registration Successful!</h2>
+            <p class="text-gray-400 mb-6">Redirecting to login in <span id="countdown" class="text-white font-bold">3</span> seconds...</p>
+            <div class="w-full bg-[#242424] rounded-full h-2 overflow-hidden shadow-inner border border-black">
+                <div id="progressBar" class="bg-gradient-to-r from-green-400 to-green-600 h-2 rounded-full transition-all duration-1000" style="width: 100%"></div>
+            </div>
+        </div>
+
+        <div id="errorAlert" class="hidden p-4 mb-4 text-sm text-red-400 rounded-lg bg-red-900/20 border border-red-800" role="alert">
+            <div class="flex items-center justify-between">
+                <div><span class="font-bold">Error!</span> <span id="errorMsg"></span></div>
+                <button type="button" onclick="document.getElementById('errorAlert').classList.add('hidden')" class="text-red-400 hover:text-red-300">
+                    <i class="fa-solid fa-times"></i>
+                </button>
+            </div>
+        </div>
+
+        <form id="registerForm" onsubmit="handleRegister(event)" class="space-y-4">
+            <div>
+                <label for="username" class="block text-xs font-bold text-gray-400 mb-1 uppercase tracking-wider">Username</label>
+                <input type="text" id="username" name="username" required 
+                    class="w-full px-4 py-3 bg-[#242424] border border-transparent rounded-md focus:outline-none focus:ring-2 focus:ring-[#8b5cf6] placeholder-gray-500 text-white" 
+                    placeholder="Choose a username" />
+            </div>
+            <div>
+                <label for="email" class="block text-xs font-bold text-gray-400 mb-1 uppercase tracking-wider">Email</label>
+                <input type="email" id="email" name="email" required 
+                    class="w-full px-4 py-3 bg-[#242424] border border-transparent rounded-md focus:outline-none focus:ring-2 focus:ring-[#8b5cf6] placeholder-gray-500 text-white" 
+                    placeholder="name@domain.com" />
+            </div>
+            <div>
+                <label for="password" class="block text-xs font-bold text-gray-400 mb-1 uppercase tracking-wider">Password</label>
+                <input type="password" id="password" name="password" required 
+                    class="w-full px-4 py-3 bg-[#242424] border border-transparent rounded-md focus:outline-none focus:ring-2 focus:ring-[#8b5cf6] placeholder-gray-500 text-white" 
+                    placeholder="Create password" />
+            </div>
+            <div>
+                <label for="role" class="block text-xs font-bold text-gray-400 mb-1 uppercase tracking-wider">Account Type</label>
+                <div class="relative">
+                    <select id="role" name="role" required class="w-full px-4 py-3 bg-[#242424] border border-transparent rounded-md focus:outline-none focus:ring-2 focus:ring-[#8b5cf6] text-white appearance-none cursor-pointer">
+                        <option value="LISTENER">Listener (Play & compile playlists)</option>
+                        <option value="ARTIST">Artist (Upload your own tracks)</option>
+                    </select>
+                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-gray-400">
+                        <i class="fa-solid fa-chevron-down"></i>
+                    </div>
+                </div>
+            </div>
+            <button type="submit" class="w-full py-3 px-4 bg-accent text-white font-bold rounded-full hover:scale-105 transform transition-all mt-4 hover:shadow-[0_0_15px_rgba(99,102,241,0.5)]">
+                Create Account
+            </button>
+        </form>
+
+        <hr class="border-[#242424]" />
+        <p class="text-center text-gray-400 font-medium">
+            Already have an account? <a href="login.html" class="text-white font-bold hover:text-accent hover:underline decoration-2 underline-offset-2">Log in</a>
+        </p>
+    </div>
+
+    <script>
+        async function handleRegister(event) {
+            event.preventDefault();
+
+            const username = document.getElementById('username').value;
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const role = document.getElementById('role').value;
+
+            try {
+                const res = await fetch(`/api/auth/register?username=${encodeURIComponent(username)}&email=${encodeURIComponent(email)}&password=${encodeURIComponent(password)}&role=${role}`, {
+                    method: 'POST'
+                });
+
+                if (res.ok) {
+                    const modal = document.getElementById('successModal');
+                    modal.classList.remove('hidden');
+
+                    let count = 3;
+                    const interval = setInterval(() => {
+                        count--;
+                        document.getElementById('countdown').textContent = count;
+                        document.getElementById('progressBar').style.width = (count / 3 * 100) + '%';
+
+                        if (count === 0) {
+                            clearInterval(interval);
+                            window.location.href = 'login.html';
+                        }
+                    }, 1000);
+                } else {
+                    const error = await res.text();
+                    document.getElementById('errorMsg').textContent = error;
+                    document.getElementById('errorAlert').classList.remove('hidden');
+                }
+            } catch (err) {
+                document.getElementById('errorMsg').textContent = 'An error occurred. Please try again.';
+                document.getElementById('errorAlert').classList.remove('hidden');
+            }
+        }
+    </script>
+</body>
+</html>

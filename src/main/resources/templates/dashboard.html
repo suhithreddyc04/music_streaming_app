@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stream - Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet" />
+    <style>
+        body { background-color: #000000; color: #b3b3b3; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+        .bg-surface { background-color: #121212; }
+        .bg-panel { background-color: #181818; }
+        .text-accent { color: #8b5cf6; } 
+        .bg-accent { background-color: #6366f1; } 
+        
+        ::-webkit-scrollbar { width: 12px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background-color: rgba(255, 255, 255, 0.3); border-radius: 6px; }
+        ::-webkit-scrollbar-thumb:hover { background-color: rgba(255, 255, 255, 0.5); }
+        
+        .song-card { transition: background-color 0.3s ease; }
+        .song-card .play-btn { opacity: 0; transition: all 0.3s ease; transform: translateY(8px); }
+        .song-card:hover .play-btn { opacity: 1; transform: translateY(0); }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden text-sm">
+
+    <!-- Sidebar -->
+    <nav class="w-64 bg-black flex flex-col pt-6 pb-2 shrink-0 h-full">
+        <div class="px-6 mb-6">
+            <span class="text-white text-2xl font-bold flex items-center gap-3 tracking-tighter">
+                <i class="fa-solid fa-compact-disc text-accent"></i> Stream
+            </span>
+        </div>
+        <ul class="flex flex-col gap-2 px-3">
+            <li>
+                <a href="/dashboard" class="flex items-center gap-4 text-white px-3 py-2 bg-[#282828] rounded-md font-bold transition-all hover:text-white">
+                    <i class="fa-solid fa-house text-lg"></i> Home
+                </a>
+            </li>
+            <li>
+                <div class="flex items-center gap-4 text-gray-400 hover:text-white px-3 py-2 font-bold transition-all cursor-pointer">
+                    <i class="fa-solid fa-magnifying-glass text-lg"></i> Search
+                </div>
+            </li>
+            <li>
+                <div class="flex items-center gap-4 text-gray-400 hover:text-white px-3 py-2 font-bold transition-all cursor-pointer relative group">
+                    <i class="fa-solid fa-book-open text-lg"></i> Your Library
+                    <div class="absolute left-10 mt-10 hidden group-hover:block bg-[#333] text-white text-xs px-2 py-1 rounded shadow-lg">Coming soon</div>
+                </div>
+            </li>
+        </ul>
+        
+        <div class="mt-8 px-6 flex-1 flex flex-col min-h-0">
+            <div class="text-xs font-bold tracking-widest text-[#a7a7a7] mb-3 uppercase flex items-center justify-between">
+                <span>Playlists</span>
+            </div>
+            
+            <form id="createPlaylistForm" onsubmit="event.preventDefault(); createPlaylist();" class="flex flex-col gap-2 mb-4 shrink-0">
+                <div class="flex items-center gap-2">
+                    <input type="text" id="playlistName" required placeholder="New Playlist..." autocomplete="off" class="w-full bg-[#242424] text-white px-3 py-2 rounded-sm focus:outline-none focus:ring-1 focus:ring-white placeholder-gray-500 font-medium text-xs border border-transparent hover:bg-white/10 transition-all">
+                    <button type="submit" title="Create Playlist" class="bg-transparent hover:bg-white/10 hover:text-white text-[#a7a7a7] w-8 h-8 rounded-full flex items-center justify-center transition-all shrink-0">
+                        <i class="fa-solid fa-plus text-sm"></i>
+                    </button>
+                </div>
+            </form>
+            
+            <!-- Playlist list -->
+            <ul class="flex flex-col gap-1 overflow-y-auto overflow-x-hidden h-full pb-6 custom-scrollbar pr-2 flex-grow">
+                <li th:each="pl : ${playlists}">
+                    <a href="#" th:onclick="|viewPlaylistSongs(${pl.id})|" class="text-[#a7a7a7] hover:text-white block px-0 py-1 transition-all truncate text-sm" th:text="${pl.name}">My Playlist</a>
+                </li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="flex-1 bg-surface rounded-tl-lg overflow-y-auto custom-scrollbar flex flex-col relative w-full pt-20 px-8 pb-32 bg-gradient-to-b from-[#1f1f1f] to-[#121212]">
+        
+        <header class="absolute top-0 left-0 right-0 h-16 bg-surface/95 backdrop-blur-md flex items-center justify-between px-8 z-10 sticky-header">
+            <div class="flex gap-2">
+                <button class="w-8 h-8 rounded-full bg-black/60 text-white flex items-center justify-center cursor-not-allowed opacity-50"><i class="fa-solid fa-chevron-left text-xs"></i></button>
+                <button class="w-8 h-8 rounded-full bg-black/60 text-white flex items-center justify-center cursor-not-allowed opacity-50"><i class="fa-solid fa-chevron-right text-xs"></i></button>
+            </div>
+            
+            <!-- User menu -->
+            <div class="flex items-center gap-3">
+                <a href="/profile" class="bg-black hover:bg-[#282828] text-white rounded-full py-[3px] px-1 pr-4 flex items-center gap-2 font-bold border border-transparent transition-all transform hover:scale-105">
+                    <div class="w-7 h-7 rounded-full bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center text-[10px]">
+                        <i class="fa-solid fa-user"></i>
+                    </div>
+                    <span th:text="${username}">User</span>
+                </a>
+                <a href="/perform_logout" title="Log Out" class="w-9 h-9 rounded-full bg-black hover:bg-[#282828] flex items-center justify-center text-gray-400 hover:text-white transition-all">
+                    <i class="fa-solid fa-arrow-right-from-bracket text-xs"></i>
+                </a>
+            </div>
+        </header>
+
+        <!-- Toasts -->
+        <div id="errorToast" class="fixed top-20 right-8 z-50 transition-all duration-300 hidden">
+            <div class="bg-[#e22134] text-white px-4 py-3 rounded shadow-xl flex items-center gap-3 font-bold">
+                <i class="fa-solid fa-circle-exclamation text-lg"></i>
+                <span id="toastMessage">Error</span>
+                <button onclick="document.getElementById('errorToast').classList.add('hidden')" class="ml-4 hover:text-red-200"><i class="fa-solid fa-times"></i></button>
+            </div>
+        </div>
+        <div id="successToast" class="fixed top-20 right-8 z-50 transition-all duration-300 hidden">
+            <div class="bg-[#1fdf64] text-black px-4 py-3 rounded shadow-xl flex items-center gap-3 font-bold">
+                <i class="fa-solid fa-circle-check text-lg"></i>
+                <span id="successMsg">Success</span>
+                <button onclick="document.getElementById('successToast').classList.add('hidden')" class="ml-4 hover:text-green-900"><i class="fa-solid fa-times"></i></button>
+            </div>
+        </div>
+
+        <section class="mb-10 w-full max-w-full">
+            <div th:if="${!isPlaylistView}">
+                <div class="flex items-end gap-4 mb-6">
+                    <h2 class="text-white text-3xl font-bold tracking-tight shadow-sm cursor-pointer hover:underline">Good evening</h2>
+                    <div class="px-2 py-1 rounded bg-[#282828] text-xs font-bold text-accent tracking-tighter uppercase ml-2 shadow-sm border border-accent/20" th:text="${role}">ROLE</div>
+                </div>
+                
+                <!-- Quick access playlists -->
+                <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 mb-10 w-full">
+                    <div th:each="pl : ${playlists}" th:onclick="|viewPlaylistSongs(${pl.id})|" class="bg-white/10 hover:bg-white/20 transition-all rounded overflow-hidden flex items-center cursor-pointer group shadow shadow-black/40 h-16 relative">
+                        <div class="w-16 h-16 bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shrink-0 shadow-[4px_0_15px_rgba(0,0,0,0.5)] z-10">
+                            <i class="fa-solid fa-list-ul text-white/50 text-2xl group-hover:text-white transition-all"></i>
+                        </div>
+                        <span class="text-white font-bold px-4 flex-1 truncate text-[15px]" th:text="${pl.name}">Playlist Title</span>
+                        <!-- Hover Play Button inside Playlist Card -->
+                        <button class="absolute right-4 w-10 h-10 rounded-full bg-accent text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all shadow-[0_5px_15px_rgba(0,0,0,0.5)] hover:scale-105 hover:bg-indigo-500">
+                            <i class="fa-solid fa-play pl-1"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Playlist Header Box (Only when viewing playlist) -->
+            <div th:if="${isPlaylistView}" class="bg-gradient-to-br from-[#383838] to-[#121212] rounded-lg p-8 mb-10 shadow-2xl flex items-end gap-6 border-b border-white/5">
+                <div class="w-48 h-48 bg-[#282828] shadow-[0_10px_40px_rgba(0,0,0,0.5)] flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-music text-7xl text-white/50"></i>
+                </div>
+                <div class="flex flex-col gap-2">
+                    <span class="uppercase text-xs font-bold tracking-widest text-white/90">Playlist</span>
+                    <h1 class="text-6xl font-black text-white tracking-tighter mb-2" th:text="${currentPlaylist.name}">Playlist Title</h1>
+                    <p class="text-white/70 text-sm font-medium tracking-wide"><span th:text="${songs.size()}">0</span> songs</p>
+                </div>
+            </div>
+
+            <div class="flex justify-between items-end mb-6 w-full">
+                <h2 class="text-white text-2xl font-bold tracking-tight hover:underline cursor-pointer" th:text="${isPlaylistView ? 'Songs' : 'Your Top Tracks'}">Your Top Tracks</h2>
+                <span th:if="${!isPlaylistView}" class="text-sm font-bold text-[#b3b3b3] tracking-widest hover:underline cursor-pointer uppercase">Show all</span>
+            </div>
+
+            <div th:if="${!isPlaylistView}" class="mb-8">
+                <div class="flex justify-between items-end mb-4 w-full">
+                    <h2 class="text-white text-2xl font-bold tracking-tight">Recommended For You</h2>
+                    <span class="text-xs text-[#a7a7a7] uppercase tracking-widest">Strategy: Basic</span>
+                </div>
+                <div id="recommendationsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div class="bg-[#181818] rounded-md p-4 text-[#a7a7a7]">Loading recommendations...</div>
+                </div>
+            </div>
+            
+            <!-- Catalog of Songs Grid -->
+            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6 w-full mb-10">
+                <div th:each="song : ${songs}" class="bg-[#181818] hover:bg-[#282828] p-4 rounded-md song-card cursor-pointer flex flex-col relative group transition duration-300 shadow-md hover:shadow-xl border border-transparent hover:border-[#333]">
+                    <div class="w-full aspect-square bg-[#222] rounded shadow-[0_5px_20px_rgba(0,0,0,0.6)] mb-4 flex items-center justify-center relative overflow-hidden bg-gradient-to-br from-[#333] to-[#111]">
+                        <i class="fa-solid fa-music text-6xl text-[#111] group-hover:text-white/10 transition-all duration-500 transform group-hover:scale-110"></i>
+                        
+                        <!-- Floating Big Play Button -->
+                        <button class="play-btn absolute bottom-2 right-2 w-12 h-12 rounded-full bg-[#1ed760] text-black flex items-center justify-center shadow-xl hover:scale-105 hover:bg-[#1fdf64] z-10 border-none" th:onclick="|document.getElementById('audio-${song.id}').play()|">
+                            <i class="fa-solid fa-play text-xl pl-1"></i>
+                        </button>
+                    </div>
+                    <div class="flex-1 min-w-0 pr-2">
+                        <h3 class="text-white font-bold truncate text-[15px] mb-1" title="${song.title}" th:text="${song.title}">Song Title</h3>
+                        <p class="text-[13px] text-[#a7a7a7] truncate mb-2" th:text="${song.album != null ? song.album.title : 'Single Track'}">Album</p>
+                    </div>
+                    
+                    <audio th:id="'audio-' + ${song.id}" controls class="w-full h-8 mb-3 opacity-30 hover:opacity-100 transition-opacity rounded-sm bg-transparent" th:src="@{'/api/songs/' + ${song.id} + '/stream'}"></audio>
+                    
+                    <div class="flex justify-between items-center mt-auto pt-2 border-t border-[#333]/50">
+                        <span class="text-[11px] text-[#555]" th:text="'ID:' + ${song.id}">ID:1</span>
+                        <div class="flex gap-2">
+                            <button title="Delete Song" class="text-gray-400 hover:text-[#e22134] transition-all p-1" th:if="${isAdmin}" th:onclick="|deleteSong(${song.id})|"><i class="fa-regular fa-trash-can text-sm"></i></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tools Bottom Row -->
+        <section th:if="${!isPlaylistView}" class="grid grid-cols-1 lg:grid-cols-2 gap-6 w-full">
+            <!-- Artist Upload Box -->
+            <div class="bg-[#181818] rounded p-6 shadow-md" th:if="${isArtist} or ${isAdmin}">
+                <div class="border-b border-[#333] pb-4 mb-6">
+                    <h2 class="text-white text-lg font-bold tracking-tight">Post Your Music</h2>
+                    <p class="text-xs text-[#a7a7a7] mt-1">Upload mp3 tracks for listeners</p>
+                </div>
+                <form id="uploadForm" onsubmit="handleUpload(event)" class="space-y-4">
+                    <div>
+                        <input type="text" id="songTitle" required class="w-full bg-[#242424] text-white px-3 py-2 rounded focus:outline-none focus:ring-1 focus:ring-white border border-transparent placeholder-gray-500 text-sm" placeholder="Song Title">
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <input type="number" id="songDuration" required class="w-full bg-[#242424] text-white px-3 py-2 rounded focus:outline-none focus:ring-1 focus:ring-white border border-transparent placeholder-gray-500 text-sm" placeholder="Duration (seconds)">
+                        </div>
+                        <div>
+                            <input type="text" id="albumId" class="w-full bg-[#242424] text-white px-3 py-2 rounded focus:outline-none focus:ring-1 focus:ring-white border border-transparent placeholder-gray-500 text-sm" placeholder="Album ID (Opt)">
+                        </div>
+                    </div>
+                    <div class="pt-2">
+                        <label class="flex items-center gap-4 cursor-pointer w-full bg-[#242424] px-4 py-2 hover:bg-[#2a2a2a] transition-all rounded border border-dashed border-[#555] group">
+                            <i class="fa-solid fa-cloud-arrow-up text-[#a7a7a7] group-hover:text-white text-xl"></i>
+                            <span class="text-white text-sm font-bold flex-1 text-center">Choose an Audio File</span>
+                            <input type="file" id="songFile" accept="audio/*" required class="hidden" />
+                        </label>
+                        <p class="text-[10px] text-center text-[#555] mt-2 font-mono" id="fileNameDisplay">No file selected.</p>
+                    </div>
+                    <button type="submit" class="font-bold bg-white text-black px-8 py-[10px] rounded-full hover:scale-105 transition-all w-full mt-2 text-sm max-w-[200px] mx-auto block">Upload</button>
+                </form>
+            </div>
+            
+            <div class="bg-[#181818] rounded p-6 shadow-md border border-[#333]/50 flex items-center justify-center gap-6" th:if="${!isArtist and !isAdmin}">
+                <div class="w-16 h-16 rounded-full bg-yellow-500/10 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-lock text-3xl text-yellow-500/80"></i>
+                </div>
+                <div>
+                    <h3 class="text-white font-bold text-lg mb-1 tracking-tight">Listener Account Status</h3>
+                    <p class="text-[#a7a7a7] text-sm leading-relaxed">Admin and Artist accounts can upload new music to the stream catalog. Your account type is limited strictly to consuming and managing playlists.</p>
+                </div>
+            </div>
+
+            <!-- Add to Playlist Box -->
+            <div class="bg-[#181818] rounded p-6 shadow-md">
+                <div class="border-b border-[#333] pb-4 mb-6">
+                    <h2 class="text-white text-lg font-bold tracking-tight">Add to Playlist</h2>
+                    <p class="text-xs text-[#a7a7a7] mt-1">Associate song IDs with your playlists</p>
+                </div>
+                <form id="addSongForm" onsubmit="event.preventDefault(); addSongToPlaylist();" class="space-y-4">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-[11px] font-bold text-[#a7a7a7] mb-1 uppercase">Playlist ID</label>
+                            <input type="number" id="playlistId" required class="w-full bg-[#242424] text-white px-3 py-2 rounded focus:outline-none focus:border-white border border-transparent transition-all placeholder-gray-500 text-sm" placeholder="ID">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-[#a7a7a7] mb-1 uppercase">Song ID</label>
+                            <input type="number" id="songId" required class="w-full bg-[#242424] text-white px-3 py-2 rounded focus:outline-none focus:border-white border border-transparent transition-all placeholder-gray-500 text-sm" placeholder="ID">
+                        </div>
+                    </div>
+                    <button type="submit" class="font-bold border border-[#a7a7a7] hover:border-white text-white px-6 py-[10px] rounded-full hover:scale-105 transition-all text-sm mt-4 hover:bg-white/5">Add Link</button>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modals -->
+    <div id="registrationModal" class="hidden fixed inset-0 bg-black/80 z-[100] flex items-center justify-center backdrop-blur-sm transition-all" th:if="${newUsername != null}">
+        <div class="bg-[#181818] rounded-xl max-w-md w-full transform shadow-2xl overflow-hidden border border-[#333]">
+            <div class="bg-gradient-to-r from-accent to-[#7c3aed] p-8 text-center pt-10">
+                <div class="w-20 h-20 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-4 backdrop-blur shadow-xl">
+                    <i class="fa-solid fa-bolt text-4xl text-white drop-shadow"></i>
+                </div>
+                <h3 class="text-3xl font-bold text-white tracking-tight">Stream Access Live</h3>
+            </div>
+            <div class="p-8 text-center space-y-4 pt-6">
+                <p class="text-xl text-white">Welcome, <strong class="font-bold text-accent" th:text="${newUsername}">User</strong>!</p>
+                <div class="inline-flex bg-[#242424] px-4 py-2 rounded-full text-xs text-gray-300 font-bold mb-2 shadow-inner">
+                    Assigned Role: <span th:text="${newRole}" class="text-white ml-2"></span>
+                </div>
+                <p class="text-[#a7a7a7] text-sm">Your space is ready. Discover catalogs, mix playlists, and stream seamlessly.</p>
+                <button onclick="document.getElementById('registrationModal').classList.add('hidden')" class="w-full mt-6 bg-white text-black font-bold py-3 rounded-full hover:scale-105 transition-transform text-sm shadow-lg tracking-wide uppercase">Open Web Player</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JS retains EXACT original logic -->
+    <script>
+        function showErrorToast(message) {
+            document.getElementById('toastMessage').textContent = message;
+            document.getElementById('errorToast').classList.remove('hidden');
+            setTimeout(() => document.getElementById('errorToast').classList.add('hidden'), 5000);
+        }
+        function showSuccessToast(message) {
+            document.getElementById('successMsg').textContent = message;
+            document.getElementById('successToast').classList.remove('hidden');
+            setTimeout(() => document.getElementById('successToast').classList.add('hidden'), 5000);
+        }
+
+        function escapeHtml(text) {
+            return String(text)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function buildRecommendationMarkup(song) {
+            const safeTitle = escapeHtml(song.title || 'Untitled');
+            const safeAlbum = escapeHtml(song.album && song.album.title ? song.album.title : 'Single Track');
+            return `
+                <div class="bg-[#181818] hover:bg-[#282828] rounded-md p-4 border border-[#2d2d2d] transition-all">
+                    <p class="text-white font-bold truncate mb-1">${safeTitle}</p>
+                    <p class="text-xs text-[#a7a7a7] truncate mb-3">${safeAlbum}</p>
+                    <audio controls class="w-full h-8 opacity-80 hover:opacity-100 transition-opacity" src="/api/songs/${song.id}/stream"></audio>
+                </div>
+            `;
+        }
+
+        async function loadRecommendations() {
+            const container = document.getElementById('recommendationsContainer');
+            if (!container) return;
+
+            try {
+                const res = await fetch('/api/user/recommendations?strategyType=BASIC');
+                if (!res.ok) {
+                    container.innerHTML = '<div class="bg-[#181818] rounded-md p-4 text-[#a7a7a7]">Recommendations are unavailable right now.</div>';
+                    return;
+                }
+
+                const songs = await res.json();
+                if (!Array.isArray(songs) || songs.length === 0) {
+                    container.innerHTML = '<div class="bg-[#181818] rounded-md p-4 text-[#a7a7a7]">No recommendations yet. Upload songs to populate this section.</div>';
+                    return;
+                }
+
+                container.innerHTML = songs.map(buildRecommendationMarkup).join('');
+            } catch (err) {
+                container.innerHTML = '<div class="bg-[#181818] rounded-md p-4 text-[#a7a7a7]">Could not load recommendations.</div>';
+            }
+        }
+
+        window.addEventListener('load', function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('registrationSuccess') === 'true') {
+                const rModal = document.getElementById('registrationModal');
+                if(rModal) rModal.classList.remove('hidden');
+            } else if (urlParams.get('loginSuccess') === 'true') {
+                showSuccessToast('Welcome back! You have successfully logged in.');
+            }
+            
+            // Add tiny listener to update 'choose file' label text
+            const fi = document.getElementById('songFile');
+            const fn = document.getElementById('fileNameDisplay');
+            if(fi && fn) {
+                fi.addEventListener('change', () => { 
+                    fn.textContent = fi.files[0] ? fi.files[0].name : 'No file selected.'; 
+                });
+            }
+
+            loadRecommendations();
+        });
+
+        async function handleUpload(event) {
+            event.preventDefault();
+            const title = document.getElementById('songTitle').value;
+            const duration = document.getElementById('songDuration').value;
+            const albumId = document.getElementById('albumId').value;
+            const file = document.getElementById('songFile').files[0];
+            
+            if (!file) { showErrorToast('Please select a file'); return; }
+            
+            const formData = new FormData();
+            formData.append('title', title);
+            formData.append('durationSeconds', duration);
+            if (albumId) formData.append('albumId', albumId);
+            formData.append('file', file);
+            
+            try {
+                const res = await fetch('/api/songs/upload', { method: 'POST', body: formData });
+                if (res.ok) {
+                    showSuccessToast('Song uploaded successfully!');
+                    document.getElementById('uploadForm').reset();
+                    document.getElementById('fileNameDisplay').textContent = 'No file selected.';
+                    setTimeout(() => location.reload(), 2000);
+                } else {
+                    const error = await res.text();
+                    showErrorToast(error || 'Upload failed');
+                }
+            } catch (err) { showErrorToast('An error occurred during upload'); }
+        }
+
+        async function createPlaylist() {
+            const name = document.getElementById('playlistName').value;
+            const res = await fetch('/api/playlists?name=' + encodeURIComponent(name), { method:'POST' });
+            if (res.ok) { showSuccessToast('Playlist created!'); setTimeout(()=>location.reload(), 1000); } 
+            else { const t = await res.text(); showErrorToast(t); }
+        }
+
+        async function addSongToPlaylist() {
+            const playlistId = document.getElementById('playlistId').value;
+            const songId = document.getElementById('songId').value;
+            if (!playlistId || !songId) { showErrorToast('Please enter both Playlist ID and Song ID'); return; }
+            const res = await fetch(`/api/playlists/${playlistId}/songs?songId=${songId}`, { method:'POST' });
+            if (res.ok) { showSuccessToast('Song added to playlist!'); } 
+            else { const t = await res.text(); showErrorToast(t); }
+        }
+
+        async function deleteSong(id) {
+            if (confirm('Delete this song?')) {
+                const res = await fetch('/api/songs/' + id, { method:'DELETE' });
+                if (res.ok) { showSuccessToast('Song deleted!'); location.reload(); } 
+                else { const t = await res.text(); showErrorToast(t); }
+            }
+        }
+
+        async function viewPlaylistSongs(id) {
+            window.location.href = '/dashboard/playlist/' + id;
+        }
+    </script>
+</body>
+</html>

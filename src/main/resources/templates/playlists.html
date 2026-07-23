@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Playlists</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        h1 { color: #333; }
+        ul { list-style-type: none; padding: 0; }
+        li { margin: 10px 0; padding: 10px; border: 1px solid #ddd; border-radius: 5px; }
+        a { text-decoration: none; color: #007bff; }
+        a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <h1>Playlists</h1>
+    <p>Hello, <span th:text="${username}">User</span>!</p>
+    <ul>
+        <li th:each="playlist : ${playlists}">
+            <strong th:text="${playlist.name}">Playlist Name</strong> - <span th:text="${playlist.user.username}">User</span>
+        </li>
+    </ul>
+    <a href="/songs">View Songs</a> | <a href="/perform_logout">Logout</a>
+</body>
+</html>

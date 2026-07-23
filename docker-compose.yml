@@ -1,0 +1,33 @@
+version: '3.8'
+services:
+  db:
+    image: mysql:8.0
+    container_name: music-streaming-db
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: music_streaming_db
+      MYSQL_USER: appuser
+      MYSQL_PASSWORD: apppassword
+    ports:
+      - "3307:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+
+  app:
+    image: maven:3.8-eclipse-temurin-17
+    container_name: music-streaming-app
+    depends_on:
+      - db
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./:/app
+    working_dir: /app
+    command: bash -c "mvn clean package -DskipTests && java -jar target/*.jar"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/music_streaming_db
+      SPRING_DATASOURCE_USERNAME: appuser
+      SPRING_DATASOURCE_PASSWORD: apppassword
+
+volumes:
+  db_data:

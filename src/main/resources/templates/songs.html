@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Songs</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        h1 { color: #333; }
+        ul { list-style-type: none; padding: 0; }
+        li { margin: 10px 0; padding: 10px; border: 1px solid #ddd; border-radius: 5px; }
+        a { text-decoration: none; color: #007bff; }
+        a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <h1>Welcome to Music Streaming App</h1>
+    <p>Hello, <span th:text="${username}">User</span>!</p>
+    <h2>Songs</h2>
+    <ul>
+        <li th:each="song : ${songs}">
+            <strong th:text="${song.title}">Song Title</strong>
+            - <span th:text="${song.album != null ? song.album.title : 'No Album'}">Album</span>
+            <br/>
+            <audio controls th:src="@{'/api/songs/' + ${song.id} + '/stream'}"></audio>
+        </li>
+    </ul>
+
+    <h3>Create Playlist</h3>
+    <form method="post" action="/api/playlists">
+        <input type="text" name="name" placeholder="Playlist name" required />
+        <button type="submit">Create Playlist</button>
+    </form>
+
+    <h3>Add Song to Playlist</h3>
+    <form method="post" action="/api/playlists/addSong" onsubmit="event.preventDefault();submitAddSong();">
+        <input type="number" id="playlistId" name="playlistId" placeholder="Playlist id" required />
+        <input type="number" id="songId" name="songId" placeholder="Song id" required />
+        <button type="button" onclick="submitAddSong()">Add to Playlist</button>
+    </form>
+    <script>
+        function submitAddSong() {
+            const playlistId = document.getElementById('playlistId').value;
+            const songId = document.getElementById('songId').value;
+            fetch(`/api/playlists/${playlistId}/songs?songId=${songId}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded'
+                }
+            }).then(resp => {
+                if (resp.ok) alert('Song added to playlist');
+                else alert('Unable to add song');
+            });
+        }
+    </script>
+
+    <h3>Upload New Music (Artist/Admin only)</h3>
+    <form method="post" action="/api/songs/upload" enctype="multipart/form-data">
+        <input type="text" name="title" placeholder="Song title" required />
+        <input type="number" name="durationSeconds" placeholder="Duration in seconds" required />
+        <input type="text" name="albumId" placeholder="Album ID (optional)" />
+        <input type="file" name="file" accept="audio/*" required />
+        <button type="submit">Upload</button>
+    </form>
+
+    <a href="/playlists">View Playlists</a> | <a href="/perform_logout">Logout</a>
+</body>
+</html>
